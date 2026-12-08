@@ -101,3 +101,34 @@ npm run dev
 | `GET` | `/api/v1/appointments/my` | Authenticated | Return logged-in patient's appointments sorted newest first with populated doctor details |
 | `PATCH` | `/api/v1/appointments/:id/cancel` | Owner (`403` otherwise) | Cancel a `booked` appointment (`400` if status is not `booked`) |
 | `PATCH` | `/api/v1/appointments/:id/status` | `doctor` | Advance appointment strictly along `booked → checked-in → in-consultation → completed` |
+
+---
+
+## MongoDB Configuration & Task 4 Business Rules
+
+### Collections, Validations & Indexes
+All schemas use `timestamps: true`:
+- **`User`**: `name` (required), `email` (required, unique, lowercase), `password` (required, `select: false`, hashed via `bcryptjs` pre-save hook), `phone` (10-digit regex `/^\d{10}$/`), `role` (`patient`, `doctor`, `admin`, default `patient`).
+- **`Doctor`**: `name` (required), `specialization` (required), `consultationFee` (`min: 100`, `max: 5000`), `isAvailable` (Boolean, default `true`).
+- **`Appointment`**: `appointmentNo` (unique, required, `MS` + timestamp + 6 random digits), `patientId` (ref `User`), `doctorId` (ref `Doctor`), `date` (normalized to UTC midnight at both middleware and schema setter levels), `timeSlot` (`09:00`–`12:30`), `visitType` (`in-person`, `video`), `fee` (`min: 0`), `status` (`booked`, `checked-in`, `in-consultation`, `completed`, `cancelled`, default `booked`).
+- **Indexes on `Appointment`**:
+  1. Partial unique compound index `{ doctorId: 1, date: 1, timeSlot: 1 }` with `partialFilterExpression: { status: { $in: ['booked', 'checked-in', 'in-consultation', 'completed'] } }` — enforces atomic database-level uniqueness for active bookings while allowing cancelled slots to be booked again.
+  2. Compound query index `{ patientId: 1, date: -1 }` — accelerates newest-first patient appointment queries.
+
+### Database Seeding
+Configure `SEED_DOCTOR_NAME`, `SEED_DOCTOR_EMAIL`, `SEED_DOCTOR_PHONE`, and `SEED_DOCTOR_PASSWORD` in `backend/.env` (never commit `.env`), then run:
+
+```bash
+cd backend
+npm run seed
+```
+
+This idempotently seeds 4 doctors (3 available, 1 unavailable) and creates the `doctor` account with a `bcryptjs`-hashed password.
+
+### Task 4 Verification Results (MongoDB 8.2.3)
+- **Idempotent Seeding:** 4 doctors (1 unavailable) and 1 bcrypt-hashed `doctor` account created on first run; 0 duplicates on second run.
+- **Schema & UTC Midnight:** Rejected invalid 10-digit phone and `consultationFee` outside `100..5000`; stored appointment dates at exact `YYYY-MM-DDT00:00:00.000Z`.
+- **Server-Side Fee Calculation:** Ignored client-supplied fees; computed `850` for in-person (`100%`) and `266` (`Math.round(333 * 0.8)`) for video.
+- **Concurrency Clash Protection:** 5 simultaneous `POST /api/v1/appointments` requests for the same `(doctorId, date, timeSlot)` produced **1 × HTTP 201** and **4 × HTTP 409**.
+- **Cancellation & Slot Reuse:** Non-owner cancel returned `403`, owner cancel returned `200`, and 3 simultaneous rebooking requests on the cancelled slot produced **1 × HTTP 201** and **2 × HTTP 409**.
+- **Status Transitions & Population:** Forward-only transitions (`booked → checked-in → in-consultation → completed`) succeeded (`200`), while skipped/backward transitions and cancelling a `checked-in` appointment returned `400`; `GET /api/v1/appointments/my` returned newest-first results populated with doctor `name` and `specialization`.

@@ -42,6 +42,14 @@ const appointmentSchema = new mongoose.Schema(
     date: {
       type: Date,
       required: [true, 'Appointment date is required'],
+      set(val) {
+        if (!val) return val;
+        const parsed = val instanceof Date ? val : new Date(val);
+        if (Number.isNaN(parsed.getTime())) return val;
+        return new Date(
+          Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate())
+        );
+      },
     },
     timeSlot: {
       type: String,

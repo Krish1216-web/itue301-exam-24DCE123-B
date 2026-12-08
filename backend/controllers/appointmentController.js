@@ -1,3 +1,4 @@
+const crypto = require('node:crypto');
 const mongoose = require('mongoose');
 const Doctor = require('../models/Doctor');
 const Appointment = require('../models/Appointment');
@@ -9,7 +10,7 @@ const NEXT_STATUS_TRANSITION = {
 };
 
 function generateAppointmentNumber() {
-  const randomDigits = Math.floor(100 + Math.random() * 900);
+  const randomDigits = crypto.randomInt(100000, 999999);
   return `MS${Date.now()}${randomDigits}`;
 }
 
