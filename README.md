@@ -88,7 +88,9 @@ MediSlot/
 │   ├── 03_booking_confirmed.png
 │   ├── 04_my_appointments.png
 │   ├── 05_doctor_panel.png
-│   └── 06_backend_cache_events_build_evidence.png
+│   ├── 06_backend_cache_events_build_evidence.png
+│   ├── 07_production_build_chunk.png
+│   └── 08_backend_console_reminder.png
 ├── README.md
 ├── .gitignore
 └── 24DCE123_SetB_Report.pdf
@@ -274,13 +276,17 @@ Across three load-balanced backend instances, in-memory `node-cache` becomes inc
 
 ## 15. Screenshot Evidence List
 
-All screenshots were captured directly from the running application, Chrome CDP, Vite production build, and live Express/MongoDB logs:
+Genuine screenshots captured directly from the running application, Vite production build, and Express/MongoDB console:
 
-| File | Description |
+| File | Exam Evidence / Description |
 | :--- | :--- |
 | [01_login_page.png](screenshots/01_login_page.png) | Live MediSlot Clinic Login & Patient Registration portal (`/`) |
 | [02_book_appointment_video_fee.png](screenshots/02_book_appointment_video_fee.png) | Book Appointment page (`/book`) showing live doctors and render-derived 80% Video fee (`Rs 1200` -> `Rs 960`) |
 | [03_booking_confirmed.png](screenshots/03_booking_confirmed.png) | Confirmation banner displaying server-generated `appointmentNo` (`MS...`) |
-| [04_my_appointments.png](screenshots/04_my_appointments.png) | My Appointments page (`/my-appointments`) showing `DD/MM/YYYY` dates, `VIDEO` & status badges (`booked` blue, `cancelled` grey), and local filters |
+| [04_my_appointments.png](screenshots/04_my_appointments.png) | **Exam #1:** `MyAppointmentsPage` showing `AppointmentCard`s, all 5 colored status badges (`booked` blue, `checked-in` teal, `in-consultation` orange, `completed` green, `cancelled` grey), `VIDEO` badge, `Cancel` button, and both filters |
 | [05_doctor_panel.png](screenshots/05_doctor_panel.png) | Lazy-loaded Doctor Panel (`/doctor`) with appointment status workflow and doctor availability controls |
-| [06_backend_cache_events_build_evidence.png](screenshots/06_backend_cache_events_build_evidence.png) | Combined verification capture of Vite lazy-chunk build, `DoctorPanel` dynamic network load, `X-Cache: MISS/HIT`, MongoDB 8.2.3 indexes, and async `EventEmitter` logs |
+| [06_backend_cache_events_build_evidence.png](screenshots/06_backend_cache_events_build_evidence.png) | Combined verification capture of Vite lazy-chunk build, `DoctorPanel` dynamic network trace, `X-Cache: MISS/HIT`, MongoDB 8.2.3 indexes, and async `EventEmitter` logs |
+| [07_production_build_chunk.png](screenshots/07_production_build_chunk.png) | **Exam #4:** `npm run build` production output showing the separate `DoctorPanel-5q0TR99r.js` (`4.40 kB`) chunk |
+| [08_backend_console_reminder.png](screenshots/08_backend_console_reminder.png) | **Exam #7:** Backend Express console showing `POST /api/v1/appointments [201]` logged by `requestLogger` before `[REMINDER] done` (+2s) |
+
+*(Note: Interactive desktop GUI screenshots for **Postman** `#2/#3/#6`, **Chrome DevTools Slow 3G Network panel** `#5`, and **MongoDB Compass** `#8` cannot be captured in headless automation without fabricating UIs and should be snapped manually if needed during viva; the underlying endpoints, cache headers, lazy chunk request, and saved MongoDB documents are all verified live.)*
