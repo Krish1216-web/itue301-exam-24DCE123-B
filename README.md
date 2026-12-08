@@ -83,14 +83,14 @@ MediSlot/
 │   ├── .env.example
 │   └── package.json
 ├── screenshots/
-│   ├── 01_login_page.png
-│   ├── 02_book_appointment_video_fee.png
-│   ├── 03_booking_confirmed.png
-│   ├── 04_my_appointments.png
-│   ├── 05_doctor_panel.png
-│   ├── 06_backend_cache_events_build_evidence.png
-│   ├── 07_production_build_chunk.png
-│   └── 08_backend_console_reminder.png
+│   ├── 1_my_appointments.png
+│   ├── 2_api_post_201.png
+│   ├── 3_api_double_booking_409.png
+│   ├── 4_production_build_doctorpanel_chunk.png
+│   ├── 5_devtools_doctorpanel_network.jpg
+│   ├── 6_postman_xcache_miss_hit.png
+│   ├── 7_backend_console_reminder.png
+│   └── 8_mongodb_compass_appointment.jpg
 ├── README.md
 ├── .gitignore
 └── 24DCE123_SetB_Report.pdf
@@ -274,19 +274,15 @@ Across three load-balanced backend instances, in-memory `node-cache` becomes inc
 
 ---
 
-## 15. Screenshot Evidence List
+## 15. Screenshot Evidence List (Ordered 1 to 8)
 
-Genuine screenshots captured directly from the running application, Vite production build, and Express/MongoDB console:
-
-| File | Exam Evidence / Description |
-| :--- | :--- |
-| [01_login_page.png](screenshots/01_login_page.png) | Live MediSlot Clinic Login & Patient Registration portal (`/`) |
-| [02_book_appointment_video_fee.png](screenshots/02_book_appointment_video_fee.png) | Book Appointment page (`/book`) showing live doctors and render-derived 80% Video fee (`Rs 1200` -> `Rs 960`) |
-| [03_booking_confirmed.png](screenshots/03_booking_confirmed.png) | Confirmation banner displaying server-generated `appointmentNo` (`MS...`) |
-| [04_my_appointments.png](screenshots/04_my_appointments.png) | **Exam #1:** `MyAppointmentsPage` showing `AppointmentCard`s, all 5 colored status badges (`booked` blue, `checked-in` teal, `in-consultation` orange, `completed` green, `cancelled` grey), `VIDEO` badge, `Cancel` button, and both filters |
-| [05_doctor_panel.png](screenshots/05_doctor_panel.png) | Lazy-loaded Doctor Panel (`/doctor`) with appointment status workflow and doctor availability controls |
-| [06_backend_cache_events_build_evidence.png](screenshots/06_backend_cache_events_build_evidence.png) | Combined verification capture of Vite lazy-chunk build, `DoctorPanel` dynamic network trace, `X-Cache: MISS/HIT`, MongoDB 8.2.3 indexes, and async `EventEmitter` logs |
-| [07_production_build_chunk.png](screenshots/07_production_build_chunk.png) | **Exam #4:** `npm run build` production output showing the separate `DoctorPanel-5q0TR99r.js` (`4.40 kB`) chunk |
-| [08_backend_console_reminder.png](screenshots/08_backend_console_reminder.png) | **Exam #7:** Backend Express console showing `POST /api/v1/appointments [201]` logged by `requestLogger` before `[REMINDER] done` (+2s) |
-
-*(Note: Interactive desktop GUI screenshots for **Postman** `#2/#3/#6`, **Chrome DevTools Slow 3G Network panel** `#5`, and **MongoDB Compass** `#8` cannot be captured in headless automation without fabricating UIs and should be snapped manually if needed during viva; the underlying endpoints, cache headers, lazy chunk request, and saved MongoDB documents are all verified live.)*
+| Item | File | Description |
+| :--- | :--- | :--- |
+| 1 | [1_my_appointments.png](screenshots/1_my_appointments.png) | `MyAppointmentsPage` showing `AppointmentCard`s, all 5 colored status badges (`booked` blue, `checked-in` teal, `in-consultation` orange, `completed` green, `cancelled` grey), `VIDEO` badge, `Cancel` button, and both filters |
+| 2 | [2_api_post_201.png](screenshots/2_api_post_201.png) | Live `POST /api/v1/appointments` HTTP `201 Created` JSON response (`appointmentNo`, `fee: 400`) |
+| 3 | [3_api_double_booking_409.png](screenshots/3_api_double_booking_409.png) | Live double-booking `POST /api/v1/appointments` HTTP `409 Conflict` JSON response |
+| 4 | [4_production_build_doctorpanel_chunk.png](screenshots/4_production_build_doctorpanel_chunk.png) | Production `npm run build` output showing separate `DoctorPanel-5q0TR99r.js` (`4.40 kB`) chunk |
+| 5 | [5_devtools_doctorpanel_network.jpg](screenshots/5_devtools_doctorpanel_network.jpg) | Chrome DevTools **Network** tab showing `DoctorPanel.jsx` loaded alongside `DoctorPanel` |
+| 6 | [6_postman_xcache_miss_hit.png](screenshots/6_postman_xcache_miss_hit.png) | Postman `GET /api/v1/doctors` response headers showing `X-Cache: MISS` (`22 ms`) and `X-Cache: HIT` (`7 ms`) |
+| 7 | [7_backend_console_reminder.png](screenshots/7_backend_console_reminder.png) | Backend Express console showing `POST /api/v1/appointments [201]` `requestLogger` response before `[REMINDER] done` (+2s) |
+| 8 | [8_mongodb_compass_appointment.jpg](screenshots/8_mongodb_compass_appointment.jpg) | MongoDB Compass showing saved `Appointment` documents in `medislot.appointments` (`Documents 5`, `Indexes 4`) |
