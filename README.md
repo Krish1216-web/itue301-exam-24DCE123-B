@@ -59,3 +59,45 @@ npm run build
 3. Check **Disable cache** and set network throttling to **Slow 3G**.
 4. Log in with a `patient` account: observe that `DoctorPanel-*.js` is **not** downloaded, and navigating to `/doctor` immediately redirects to `/my-appointments`.
 5. Log in with a `doctor` account and navigate to `/doctor`: observe the `"Loading doctor tools..."` `Suspense` fallback displayed while `DoctorPanel-5q0TR99r.js` (`4.40 kB`) downloads over Slow 3G before rendering `DoctorPanel`.
+
+---
+
+## Backend Setup & Task 3 REST API
+
+### Environment Configuration
+Create `backend/.env` from `backend/.env.example`:
+
+```env
+PORT=5000
+MONGO_URI=mongodb://127.0.0.1:27017/medislot
+JWT_SECRET=replace_with_a_strong_random_jwt_secret
+JWT_EXPIRES_IN=1h
+CLIENT_ORIGIN=http://localhost:5173
+```
+
+### Run Backend
+```bash
+cd backend
+npm install
+npm run dev
+```
+
+### Implemented Middleware Pipeline
+1. `requestLogger` — uses `res.on('finish')` to log `[METHOD] [PATH] [STATUS] [RESPONSE-TIME ms]`.
+2. `authGuard` — validates `Authorization: Bearer <token>`, verifies JWT, attaches `req.user = { id, role }`, and returns `401` on missing/invalid/expired tokens.
+3. `authorize(...roles)` — returns `403` when `req.user.role` is not permitted.
+4. `validateAppointment` — validates `doctorId` ObjectId, rejects past dates, enforces allowed morning slots (`09:00`–`12:30`) and visit types (`in-person`, `video`) before database queries.
+5. `notFoundHandler` & `errorHandler` — returns structured `{ success: false, message }` JSON with HTTP `400` (`ValidationError` / `CastError`), `401` (JWT errors), `404` (unknown routes), `409` (MongoDB duplicate key `11000`), and `500` (server errors).
+
+### Implemented REST API Endpoints (8 Endpoints)
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/auth/register` | Public | Register user (password hashed via `bcryptjs`, role always forced to `patient`, returns 1h JWT) |
+| `POST` | `/api/v1/auth/login` | Public | Authenticate user and return 1h JWT containing `{ id, role }` |
+| `GET` | `/api/v1/doctors` | Public | List clinic doctors sorted by name |
+| `PATCH` | `/api/v1/doctors/:id` | `doctor` | Update doctor `isAvailable` flag |
+| `POST` | `/api/v1/appointments` | Authenticated | Validate input, compute fee server-side, generate `MS...` number, prevent clashes (`409`) |
+| `GET` | `/api/v1/appointments/my` | Authenticated | Return logged-in patient's appointments sorted newest first with populated doctor details |
+| `PATCH` | `/api/v1/appointments/:id/cancel` | Owner (`403` otherwise) | Cancel a `booked` appointment (`400` if status is not `booked`) |
+| `PATCH` | `/api/v1/appointments/:id/status` | `doctor` | Advance appointment strictly along `booked → checked-in → in-consultation → completed` |
