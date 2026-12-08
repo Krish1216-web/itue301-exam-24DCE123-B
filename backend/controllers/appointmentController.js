@@ -2,6 +2,7 @@ const crypto = require('node:crypto');
 const mongoose = require('mongoose');
 const Doctor = require('../models/Doctor');
 const Appointment = require('../models/Appointment');
+const appointmentEvents = require('../events/appointmentEvents');
 
 const NEXT_STATUS_TRANSITION = {
   booked: 'checked-in',
@@ -51,6 +52,9 @@ async function createAppointment(req, res, next) {
     });
 
     await appointment.populate('doctorId', 'name specialization');
+
+    // Fire-and-forget asynchronous SMS reminder via shared EventEmitter
+    appointmentEvents.emit('appointment-booked', appointment);
 
     return res.status(201).json({
       success: true,

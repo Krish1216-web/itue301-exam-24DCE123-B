@@ -132,3 +132,36 @@ This idempotently seeds 4 doctors (3 available, 1 unavailable) and creates the `
 - **Concurrency Clash Protection:** 5 simultaneous `POST /api/v1/appointments` requests for the same `(doctorId, date, timeSlot)` produced **1 × HTTP 201** and **4 × HTTP 409**.
 - **Cancellation & Slot Reuse:** Non-owner cancel returned `403`, owner cancel returned `200`, and 3 simultaneous rebooking requests on the cancelled slot produced **1 × HTTP 201** and **2 × HTTP 409**.
 - **Status Transitions & Population:** Forward-only transitions (`booked → checked-in → in-consultation → completed`) succeeded (`200`), while skipped/backward transitions and cancelling a `checked-in` appointment returned `400`; `GET /api/v1/appointments/my` returned newest-first results populated with doctor `name` and `specialization`.
+
+---
+
+## Task 5: Caching, Asynchronous EventEmitter, RMM & Scaling Analysis
+
+### Caching (`node-cache`) & Event-Driven Reminders
+- **`backend/utils/cache.js`**: Configures `node-cache` with a 60-second TTL (`stdTTL: 60`) and cache key `doctors:all`.
+- **`GET /api/v1/doctors`**: Returns `X-Cache: MISS` when querying MongoDB and populating `doctors:all`, and `X-Cache: HIT` when serving directly from memory.
+- **`PATCH /api/v1/doctors/:id`**: Updates `isAvailable` (doctor-only) and invalidates `doctors:all` via `cache.del('doctors:all')` so the next `GET` returns `X-Cache: MISS`.
+- **`backend/events/appointmentEvents.js` & `backend/listeners/reminderListener.js`**: Exports a single shared `AppointmentEvents` (`EventEmitter`) instance; `POST /api/v1/appointments` emits `appointment-booked` after saving and immediately returns HTTP `201`, while the startup-registered listener logs `[REMINDER] start`, simulates a 2-second async SMS delay, logs `[REMINDER] done`, and catches errors without crashing the server.
+
+### Observed Cache MISS vs HIT Measurements (3 Runs Each)
+
+| Measurement Round | Cache `MISS` Client Latency (Server Log) | Cache `HIT` Client Latency (Server Log) | Header Sequence |
+| :--- | :--- | :--- | :--- |
+| **Run 1** | `5.55 ms` (`3.66 ms`) | `2.31 ms` (`0.66 ms`) | `MISS` → `HIT` |
+| **Run 2** (after `PATCH /doctors/:id`) | `3.41 ms` (`2.21 ms`) | `1.47 ms` (`0.42 ms`) | `MISS` → `HIT` |
+| **Run 3** (after `PATCH /doctors/:id`) | `4.88 ms` (`3.13 ms`) | `2.77 ms` (`0.56 ms`) | `MISS` → `HIT` |
+| **Average** | **`4.61 ms`** (`3.00 ms` server) | **`2.18 ms`** (`0.55 ms` server) | **52.7% faster end-to-end** (`81.7%` less server work) |
+
+**Performance Interpretation:** Even on a local MongoDB 8.2.3 instance with only 4 doctor documents, serving `GET /api/v1/doctors` from `node-cache` cuts end-to-end response latency more than in half (`4.61 ms` → `2.18 ms`) and eliminates ~82% of server-side execution time (`3.00 ms` → `0.55 ms`) by avoiding database round-trips and BSON deserialization; under production network hops and larger collections, the relative gain increases substantially.
+
+### Observed Asynchronous EventEmitter Output
+- `[REMINDER] start | appointmentNo=MS1796721038176736561 | timestamp=2026-12-08T09:10:38.182Z`
+- `[POST] [/api/v1/appointments] [201] [9.95 ms]` *(logged before reminder finishes)*
+- `[REMINDER] done  | appointmentNo=MS1796721038176736561 | timestamp=2026-12-08T09:10:40.194Z` *(2.01s later)*
+
+### Richardson Maturity Model (RMM) Level
+**Level 2 (Resources + HTTP Verbs + HTTP Status Codes)**  
+MediSlot exposes noun-based resource URIs (`/api/v1/doctors`, `/api/v1/appointments`, `/api/v1/appointments/:id/cancel`) manipulated via standard HTTP methods (`GET`, `POST`, `PATCH`) with semantic status codes (`200`, `201`, `400`, `401`, `403`, `404`, `409`). It does not reach Level 3 because JSON responses do not embed HATEOAS hypermedia action links.
+
+### Scaling Analysis (Multi-Instance Stateless Deployment)
+Across three load-balanced backend instances, in-memory `node-cache` becomes inconsistent because `PATCH /doctors/:id` invalidates `doctors:all` on only the instance handling that request, leaving the other two instances serving stale availability for up to 60 seconds. Similarly, an in-process `EventEmitter` is volatile and process-bound—any crash or restart during the 2-second reminder delay drops pending SMS jobs, and events cannot be balanced across workers. Concurrent slot booking race conditions across multiple instances are safely prevented at the database layer via MongoDB's atomic partial unique index, avoiding brittle application-level locks. To keep API nodes truly stateless and horizontally scalable, replace `node-cache` with a centralized **Redis** cache, move async reminders onto a durable shared **message queue** (such as BullMQ on Redis or RabbitMQ), and rely on **atomic database unique constraints** for slot integrity.

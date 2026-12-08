@@ -10,6 +10,7 @@ const appointmentRoutes = require('./routes/appointmentRoutes');
 const User = require('./models/User');
 const Doctor = require('./models/Doctor');
 const Appointment = require('./models/Appointment');
+const { registerReminderListener } = require('./listeners/reminderListener');
 
 const app = express();
 
@@ -18,6 +19,7 @@ app.use(
   cors({
     origin: allowedOrigin,
     credentials: true,
+    exposedHeaders: ['X-Cache'],
   })
 );
 app.use(express.json());
@@ -37,6 +39,7 @@ async function startServer() {
 
   await connectDB(process.env.MONGO_URI);
   await Promise.all([User.init(), Doctor.init(), Appointment.init()]);
+  registerReminderListener();
 
   const port = Number(process.env.PORT) || 5000;
   return app.listen(port, () => {
