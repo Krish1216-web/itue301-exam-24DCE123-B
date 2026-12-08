@@ -56,8 +56,19 @@ function MyAppointmentsPage() {
     if (!target) return;
 
     try {
-      const response = await api.patch(`/appointments/${target._id}/cancel`);
-      const updated = response.data?.appointment || response.data?.data;
+      const response = await api.patch(
+        `/appointments/${target._id}/cancel`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+      const updated =
+        response.data?.appointment ||
+        response.data?.data ||
+        (response.data?._id ? response.data : null);
       if (updated) {
         setAppointments((prev) =>
           prev.map((item) => (item._id === updated._id ? updated : item))
@@ -150,7 +161,11 @@ function MyAppointmentsPage() {
         </div>
       ) : filteredAppointments.length === 0 ? (
         <div className="empty-state">
-          <p style={{ marginBottom: '12px' }}>No appointments match your selected filters.</p>
+          <p style={{ marginBottom: '12px' }}>
+            {appointments.length === 0
+              ? 'You have no appointments booked yet.'
+              : 'No appointments match your selected filters.'}
+          </p>
           <Link to="/book" className="btn btn-secondary">
             Book an Appointment
           </Link>

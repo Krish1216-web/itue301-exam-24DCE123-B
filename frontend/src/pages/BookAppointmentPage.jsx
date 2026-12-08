@@ -19,7 +19,7 @@ function getTodayDateString() {
 }
 
 function BookAppointmentPage() {
-  const { logout } = useAuth();
+  const { token, logout } = useAuth();
   const navigate = useNavigate();
 
   const [doctors, setDoctors] = useState([]);
@@ -88,12 +88,20 @@ function BookAppointmentPage() {
 
     setSubmitting(true);
     try {
-      const response = await api.post('/appointments', {
-        doctorId: doctor,
-        date,
-        timeSlot,
-        visitType,
-      });
+      const response = await api.post(
+        '/appointments',
+        {
+          doctorId: doctor,
+          date,
+          timeSlot,
+          visitType,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
       setBookingResult(response.data?.appointment || response.data?.data || response.data);
     } catch (err) {
       if (err.response?.status === 401) {

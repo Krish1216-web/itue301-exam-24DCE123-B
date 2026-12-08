@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import NavBar from './components/NavBar';
@@ -6,7 +6,8 @@ import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import BookAppointmentPage from './pages/BookAppointmentPage';
 import MyAppointmentsPage from './pages/MyAppointmentsPage';
-import DoctorPanel from './pages/DoctorPanel';
+
+const DoctorPanel = lazy(() => import('./pages/DoctorPanel'));
 
 function App() {
   return (
@@ -37,7 +38,16 @@ function App() {
                 path="/doctor"
                 element={
                   <ProtectedRoute allowedRoles={['doctor']} redirectTo="/my-appointments">
-                    <DoctorPanel />
+                    <Suspense
+                      fallback={
+                        <div className="loading-state" role="status">
+                          <div className="spinner" />
+                          <p>Loading doctor tools...</p>
+                        </div>
+                      }
+                    >
+                      <DoctorPanel />
+                    </Suspense>
                   </ProtectedRoute>
                 }
               />
